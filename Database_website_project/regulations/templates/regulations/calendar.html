@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Regulations Calendar{% endblock %}
+
+{% block content %}
+
+<div class="calendar-container">
+    
+    <div class="calendar-header-wrapper">
+        <div>
+            <h1>📅 Regulations Calendar</h1>
+            <p class="text-muted">Schedule for regulations entry into force.</p>
+        </div>
+        
+        <a href="{% url 'regulation_list' %}" class="btn-back">← List</a>
+    </div>
+
+    <div class="legend-bar">
+        <span class="legend-label">Regions:</span>
+        <div class="legend-items">
+            {% for item in legend_data %}
+                <div class="legend-item">
+                    <span class="dot" style="background-color: {{ item.color }};"></span>
+                    {{ item.label }}
+                </div>
+            {% empty %}
+                <span class="text-muted" style="font-size: 12px;">Legend unavailable</span>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="calendar-card">
+        <div id="calendar"></div>
+    </div>
+
+</div>
+
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var calendarEl = document.getElementById('calendar');
+
+    var calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'en',
+        height: 'auto',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,listMonth'
+        },
+        buttonText: {
+            today:    'Today',
+            month:    'Month',
+            list:     'List'
+        },
+        events: "{% url 'regulation_calendar_events' %}",
+        
+        eventClick: function(info) {
+            info.jsEvent.preventDefault();
+            if (info.event.url) {
+                window.location.href = info.event.url;
+            }
+        },
+
+        eventDidMount: function(info) {
+            info.el.title = info.event.title;
+        }
+    });
+
+    calendar.render();
+});
+</script>
+
+<style>
+    .calendar-container { max-width: 1100px; margin: 0 auto; padding-bottom: 50px; }
+
+    .calendar-header-wrapper { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .calendar-header-wrapper h1 { margin: 0 0 5px 0; color: #333; font-size: 28px; }
+    .text-muted { color: #888; font-size: 14px; margin: 0; }
+    
+    .btn-back { text-decoration: none; color: #555; background: #fff; padding: 8px 16px; border: 1px solid #ddd; border-radius: 8px; font-weight: 600; transition: 0.2s; }
+    .btn-back:hover { background: #f0f0f0; }
+
+    .legend-bar { 
+        background: #fff; padding: 15px 20px; border-radius: 12px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.03); margin-bottom: 25px; 
+        display: flex; align-items: center; gap: 15px; flex-wrap: wrap;
+    }
+    .legend-label { font-weight: 600; text-transform: uppercase; font-size: 12px; color: #666; letter-spacing: 0.5px; }
+    .legend-items { display: flex; gap: 15px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #444; font-weight: 500; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .calendar-card { 
+        background: #fff; padding: 25px; border-radius: 16px; 
+        box-shadow: 0 5px 25px rgba(0,0,0,0.05); 
+    }
+
+    .fc { font-family: inherit; }
+    .fc-toolbar-title { font-size: 1.5em !important; color: #333; }
+    .fc-button-primary { background-color: #333 !important; border-color: #333 !important; }
+    .fc-button-primary:hover { background-color: #555 !important; border-color: #555 !important; }
+    .fc-button-active { background-color: #000 !important; border-color: #000 !important; }
+    
+    .fc-daygrid-event { border-radius: 4px; padding: 2px 4px; font-size: 0.85em; cursor: pointer; border: none; }
+    .fc-day-today { background-color: #f8faff !important; }
+    
+    a.fc-col-header-cell-cushion, a.fc-daygrid-day-number { text-decoration: none; color: #555; }
+</style>
+
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div style="
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+">
+    <div style="
+        background: #fffbe6;
+        padding: 48px 56px;
+        border-radius: 20px;
+        max-width: 520px;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    ">
+        <h1 style="margin-bottom: 12px;">📚 Regulations</h1>
+        <p style="margin-bottom: 32px; color: #555;">
+            Regulations and deadlines management system
+        </p>
+
+        {% if user.is_authenticated %}
+            <p style="margin-bottom: 24px;">
+                Logged in as <strong>{{ user.username }}</strong>
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <a href="{% url 'regulation_list' %}"
+                   style="padding: 12px; border-radius: 10px; background: #ffe066; text-decoration: none; color: #000;">
+                    📄 Regulations List
+                </a>
+
+                <a href="{% url 'regulation_calendar' %}"
+                   style="padding: 12px; border-radius: 10px; background: #ffd43b; text-decoration: none; color: #000;">
+                    📅 Regulations Calendar
+                </a>
+
+                {% if perms.regulations.add_regulation %}
+                <a href="{% url 'add_regulation' %}"
+                   style="padding: 12px; border-radius: 10px; background: #fab005; text-decoration: none; color: #000;">
+                    ➕ Add regulation
+                </a>
+                {% endif %}
+            </div>
+
+        {% else %}
+            <p style="margin-bottom: 24px;">
+                Sign in to use the system
+            </p>
+
+            <a href="{% url 'login' %}"
+               style="
+                    display: inline-block;
+                    margin-top: 12px;
+                    padding: 14px 32px;
+                    border-radius: 999px;
+                    background: #ffe066;
+                    color: #000;
+                    text-decoration: none;
+                    font-weight: 600;
+               ">
+                🔐 Sign in
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

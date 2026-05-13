@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}CSV Import{% endblock %}
+
+{% block content %}
+<h1>📥 CSV Import</h1>
+
+<div class="alert alert-info">
+    <h5>📄 Required CSV file format</h5>
+    <p>File must contain following columns in header (any order, but names must be identical):</p>
+    <ul class="columns-list">
+        <li><code>title</code> (Title - required)</li>
+        <li><code>short</code> (Short name)</li>
+        <li><code>type</code> (Type)</li>
+        <li><code>description</code> (Description)</li>
+        <li><code>action_required</code> (Action Plan)</li>
+        <li><code>region</code> (Region code: EU, NA, AS...)</li>
+        <li><code>country</code> (Country code: PL, DE, US...)</li>
+        <li><code>effective_date</code> (Format: YYYY-MM-DD)</li>
+        <li><code>last_legal_update</code> (Format: YYYY-MM-DD or empty)</li>
+        <li><code>responsible_person</code> (Name and surname)</li>
+        <li><code>implementation_status</code> (Values: todo, pending, done)</li>
+        <li><code>is_relevant</code> (1 = Yes, 0 = No)</li>
+        <li><code>is_active</code> (1 = Yes, 0 = No)</li>
+        <li><code>url</code> (Link to source)</li>
+    </ul>
+    <p class="mt-2">💡 Best first <strong>export</strong> current database, to see pattern.</p>
+</div>
+
+<style>
+    .columns-list { columns: 2; list-style-position: inside; font-size: 0.9em; }
+    .columns-list code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; color: #c0392b; }
+</style>
+
+<hr style="margin: 24px 0;">
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div style="margin-bottom: 20px;">
+        <label for="csv_file" style="display:block; margin-bottom: 8px; font-weight:bold;">Choose .csv file:</label>
+        <input type="file" name="csv_file" id="csv_file" accept=".csv" required>
+    </div>
+
+    <button type="submit" class="btn-primary">Start import</button>
+    <a href="{% url 'regulation_list' %}" style="margin-left: 15px; color: #666; text-decoration: none;">Cancel</a>
+</form>
+
+<style>
+.csv-hint {
+    background: #fffbe6;
+    border: 1px solid #ffe58f;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+.csv-hint code {
+    display: block;
+    background: #fff;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin: 10px 0;
+    font-family: monospace;
+    overflow-x: auto;
+}
+.warning {
+    color: #c62828;
+    font-size: 0.9em;
+    margin-top: 10px;
+}
+.btn-primary {
+    background: #f5d742;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.btn-primary:hover {
+    background: #e6c63b;
+}
+</style>
+
+{% endblock %}

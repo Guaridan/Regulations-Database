@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+
+{% block title %}Regulations List{% endblock %}
+
+{% block content %}
+
+<div class="list-container">
+    
+    <div class="list-header">
+        <div>
+            <h1>📄 Regulations Registry</h1>
+            <p class="text-muted">Browse, filter and sort legal acts</p>
+        </div>
+        
+        <div class="header-actions">
+            {% if request.GET %}
+                <a href="{% url 'export_regulations_csv' %}?{{ request.GET.urlencode }}"
+                class="btn btn-outline"
+                title="Export FILTERED data">
+                    📥 CSV Export <strong>(filtered)</strong>
+                </a>
+            {% else %}
+                <a href="{% url 'export_regulations_csv' %}"
+                class="btn btn-outline"
+                title="Export ALL data">
+                    📥 CSV Export
+                </a>
+            {% endif %}
+
+            
+            <a href="{% url 'import_regulations_csv' %}" class="btn btn-outline" title="Upload data from file">
+                📤 CSV Import
+            </a>
+
+            <a href="{% url 'add_regulation' %}" class="btn btn-primary btn-lg">
+                ➕ Add new
+            </a>
+        </div>
+    </div>
+
+    <div class="filter-card">
+        <form method="get" class="filter-form">
+            <input type="hidden" name="sort" value="{{ request.GET.sort }}">
+
+            <div class="search-bar-row">
+                <div class="search-input-wrapper">
+                    <input type="text" name="q" placeholder="🔍 Search by title..." value="{{ request.GET.q|default:'' }}" class="main-search">
+                </div>
+                
+                <button type="button" class="btn-toggle-filters" id="toggleFiltersBtn">
+                    ⚙️ Filters
+                </button>
+
+                <button type="submit" class="btn btn-filter">Search</button>
+                
+                {% if request.GET.q or request.GET.region or request.GET.country or request.GET.status or request.GET.impl_status or request.GET.relevant or request.GET.person or request.GET.type %}
+                    <a href="{% url 'regulation_list' %}" class="btn btn-clear" title="Clear all filters">✕</a>
+                {% endif %}
+            </div>
+
+            <div id="advancedFilters" class="advanced-filters {% if request.GET.region or request.GET.country or request.GET.status or request.GET.impl_status or request.GET.relevant or request.GET.person or request.GET.type %}open{% endif %}">
+                
+                <hr class="filter-divider">
+                
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label>Region</label>
+                        <select name="region">
+                            <option value="">All</option>
+                            <option value="EU" {% if request.GET.region == "EU" %}selected{% endif %}>Europe</option>
+                            <option value="NA" {% if request.GET.region == "NA" %}selected{% endif %}>North America</option>
+                            <option value="SA" {% if request.GET.region == "SA" %}selected{% endif %}>South America</option>
+                            <option value="AS" {% if request.GET.region == "AS" %}selected{% endif %}>Asia</option>
+                            <option value="AF" {% if request.GET.region == "AF" %}selected{% endif %}>Africa</option>
+                            <option value="OC" {% if request.GET.region == "OC" %}selected{% endif %}>Australia</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Country</label>
+                        <select name="country">
+                            <option value="">All</option>
+                            {% for code, name in countries %}
+                                <option value="{{ code }}" {% if request.GET.country == code %}selected{% endif %}>
+                                    {{ name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Person / Type</label>
+                        <div style="display: flex; gap: 5px;">
+                            <input type="text" name="person" placeholder="Person..." value="{{ request.GET.person|default:'' }}">
+                            <input type="text" name="type" placeholder="Type..." value="{{ request.GET.type|default:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Implementation</label>
+                        <select name="impl_status">
+                            <option value="">All</option>
+                            <option value="todo" {% if request.GET.impl_status == "todo" %}selected{% endif %}>🔴 To do</option>
+                            <option value="pending" {% if request.GET.impl_status == "pending" %}selected{% endif %}>🟠 In progress</option>
+                            <option value="done" {% if request.GET.impl_status == "done" %}selected{% endif %}>🟢 Done</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Relevance</label>
+                        <select name="relevant">
+                            <option value="">All</option>
+                            <option value="yes" {% if request.GET.relevant == "yes" %}selected{% endif %}>✔ Only Relevant</option>
+                            <option value="no" {% if request.GET.relevant == "no" %}selected{% endif %}>✘ Only Not Relevant</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Activity</label>
+                        <select name="status">
+                            <option value="">All</option>
+                            <option value="active" {% if request.GET.status == "active" %}selected{% endif %}>✅ Active</option>
+                            <option value="inactive" {% if request.GET.status == "inactive" %}selected{% endif %}>⛔ Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="filter-footer">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">Apply filters</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-card">
+        <div class="table-responsive">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">
+                            <a href="?sort={% if request.GET.sort == 'title' %}-title{% else %}title{% endif %}&{{ search_params }}" class="sort-link">
+                                Title {% if request.GET.sort == 'title' %}↓{% elif request.GET.sort == '-title' %}↑{% endif %}
+                            </a>
+                        </th>
+                        
+                        <th>
+                            <a href="?sort={% if request.GET.sort == 'country' %}-country{% else %}country{% endif %}&{{ search_params }}" class="sort-link">
+                                Location {% if 'country' in request.GET.sort %}↕{% endif %}
+                            </a>
+                        </th>
+                        
+                        <th>
+                            <a href="?sort={% if request.GET.sort == 'effective_date' %}-effective_date{% else %}effective_date{% endif %}&{{ search_params }}" class="sort-link">
+                                Effective {% if 'effective_date' in request.GET.sort %}↕{% endif %}
+                            </a>
+                        </th>
+                        
+                        <th>
+                            <a href="?sort={% if request.GET.sort == 'last_legal_update' %}-last_legal_update{% else %}last_legal_update{% endif %}&{{ search_params }}" class="sort-link">
+                                Update {% if 'last_legal_update' in request.GET.sort %}↕{% endif %}
+                            </a>
+                        </th>
+                        
+                        <th>Person</th>
+
+                        <th>
+                            <a href="?sort={% if request.GET.sort == 'implementation_status' %}-implementation_status{% else %}implementation_status{% endif %}&{{ search_params }}" class="sort-link">
+                                Implementation {% if 'implementation_status' in request.GET.sort %}↕{% endif %}
+                            </a>
+                        </th>
+
+                        <th style="text-align: center;">
+                            <a href="?sort={% if request.GET.sort == 'is_relevant' %}-is_relevant{% else %}is_relevant{% endif %}&{{ search_params }}" class="sort-link">
+                                Rel.
+                            </a>
+                        </th>
+                        
+                        <th style="text-align: center;">Act.</th>
+
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reg in regulations %}
+                    <tr>
+                        <td class="col-title">
+                            <a href="{% url 'regulation_detail' reg.id %}" class="title-link">
+                                {{ reg.title }}
+                            </a>
+                            <div class="meta-tags">
+                                {% if reg.short %}
+                                    <span class="badge-short">{{ reg.short }}</span>
+                                {% endif %}
+                                <small class="text-muted">{{ reg.type|default:"General" }}</small>
+                            </div>
+                        </td>
+                        
+                        <td>
+                            <div class="location-info">
+                                <span class="country-name">{{ reg.country.name }}</span>
+                                <span class="region-code">{{ reg.region }}</span>
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="date-badge primary">
+                                {{ reg.effective_date|date:"Y-m-d" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if reg.last_legal_update %}
+                                <span class="date-badge secondary">
+                                    {{ reg.last_legal_update|date:"Y-m-d" }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if reg.responsible_person %}
+                                <div class="person-tag">👤 {{ reg.responsible_person|truncatechars:12 }}</div>
+                            {% else %}
+                                <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if reg.implementation_status == 'done' %}
+                                <span class="impl-badge done">Done</span>
+                            {% elif reg.implementation_status == 'pending' %}
+                                <span class="impl-badge pending">In progress</span>
+                            {% else %}
+                                <span class="impl-badge todo">To do</span>
+                            {% endif %}
+                        </td>
+
+                        <td style="text-align: center;">
+                            {% if reg.is_relevant %}
+                                <span class="relevant-check">✔</span>
+                            {% else %}
+                                <span class="relevant-cross text-muted">·</span>
+                            {% endif %}
+                        </td>
+
+                        <td style="text-align: center;">
+                            {% if reg.is_active %}
+                                <div class="status-dot dot-green" title="Active"></div>
+                            {% else %}
+                                <div class="status-dot dot-red" title="Inactive"></div>
+                            {% endif %}
+                        </td>
+
+                        <td class="col-actions">
+                            <div class="action-buttons">
+                                {% if reg.url %}
+                                    <a href="{{ reg.url }}" target="_blank" class="btn-icon btn-url" title="Open source">🔗</a>
+                                {% else %}
+                                    <span class="btn-icon btn-disabled">—</span>
+                                {% endif %}
+
+                                <a href="{% url 'regulation_detail' reg.id %}" class="btn-icon btn-view" title="Details">👁️</a>
+                                <a href="{% url 'regulation_logs' reg.id %}" class="btn-icon btn-logs" title="History">📜</a>
+                                <a href="{% url 'edit_regulation' reg.id %}" class="btn-icon btn-edit" title="Edit">✏️</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="empty-state">
+                            📭 No regulations matching the criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const toggleBtn = document.getElementById('toggleFiltersBtn');
+        const filtersDiv = document.getElementById('advancedFilters');
+
+        toggleBtn.addEventListener('click', function() {
+            filtersDiv.classList.toggle('open');
+            if (filtersDiv.classList.contains('open')) {
+                toggleBtn.style.background = '#e2e8f0';
+            } else {
+                toggleBtn.style.background = '#fff';
+            }
+        });
+    });
+</script>
+
+<style>
+    .list-container { max-width: 1400px; margin: 0 auto; padding-bottom: 40px; }
+    
+    .list-header { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        margin-bottom: 25px; 
+        flex-wrap: wrap; 
+        gap: 20px;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .btn-outline {
+        background: #fff;
+        border: 1px solid #ccc;
+        color: #555;
+        padding: 10px 16px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-outline:hover {
+        background: #f8f9fa;
+        border-color: #999;
+        color: #333;
+    }
+    
+    .filter-card { background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 25px; border: 1px solid #f0f0f0; }
+    
+    .search-bar-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .search-input-wrapper { flex-grow: 1; }
+    .main-search { width: 100%; padding: 10px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+
+    .btn-toggle-filters {
+        background: #fff; border: 1px solid #ccc; padding: 10px 15px; border-radius: 8px; 
+        cursor: pointer; font-weight: 600; color: #555; transition: 0.2s; display: flex; align-items: center; gap: 5px;
+    }
+    .btn-toggle-filters:hover { background: #f8f9fa; border-color: #bbb; }
+    
+    .btn-filter { background: #333; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn-filter:hover { background: #000; }
+    .btn-clear { background: #f1f1f1; color: #666; padding: 10px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; }
+    
+    .advanced-filters {
+        display: none; 
+        margin-top: 15px;
+        animation: fadeIn 0.2s ease-in-out;
+    }
+    .advanced-filters.open { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .filter-divider { border: 0; border-top: 1px solid #eee; margin: 15px 0; }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+    }
+
+    .filter-group label { display: block; font-size: 12px; font-weight: 600; color: #777; margin-bottom: 5px; text-transform: uppercase; }
+    .filter-group select, .filter-group input { width: 100%; padding: 8px 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 13px; background: #fafafa; }
+    
+    .filter-footer { margin-top: 15px; text-align: right; }
+
+    .table-card { background: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); overflow: hidden; }
+    .table-responsive { overflow-x: auto; }
+    .modern-table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+    .modern-table th { padding: 15px 12px; text-align: left; font-size: 13px; text-transform: uppercase; color: #666; font-weight: 700; background: #f8f9fa; border-bottom: 2px solid #eee; white-space: nowrap; }
+    .modern-table td { padding: 15px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    
+    .sort-link { text-decoration: none; color: inherit; display: inline-flex; align-items: center; gap: 4px; }
+    .sort-link:hover { color: #007bff; }
+
+    .title-link { font-weight: 600; color: #2c3e50; text-decoration: none; font-size: 15px; display: block; margin-bottom: 4px; }
+    .badge-short { background: #eef2f7; color: #555; padding: 1px 6px; border-radius: 4px; font-size: 11px; border: 1px solid #dde2e6; margin-right: 5px; }
+
+    .location-info { display: flex; flex-direction: column; }
+    .region-code { font-weight: bold; color: #aaa; font-size: 10px; }
+    .country-name { font-weight: 500; font-size: 14px; }
+
+    .date-badge { font-family: monospace; padding: 4px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+    .date-badge.primary { background: #f0fdf4; color: #166534; border: 1px solid #dcfce7; }
+    .date-badge.secondary { background: #f8f9fa; color: #555; border: 1px solid #eee; }
+    .small { font-size: 12px; }
+
+    .impl-badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; display: inline-block; white-space: nowrap; }
+    .impl-badge.done { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .impl-badge.pending { background: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+    .impl-badge.todo { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .status-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.1); vertical-align: middle; }
+    .dot-green { background-color: #2ecc71; border: 2px solid #fff; box-shadow: 0 0 0 1px #27ae60; }
+    .dot-red { background-color: #e74c3c; border: 2px solid #fff; box-shadow: 0 0 0 1px #c0392b; opacity: 0.6; }
+
+    .relevant-check { color: #166534; font-weight: bold; font-size: 16px; }
+    .relevant-cross { color: #ccc; font-weight: bold; font-size: 16px; }
+
+    .col-actions { text-align: right; }
+    .action-buttons { display: flex; justify-content: flex-end; gap: 5px; }
+    .btn-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; text-decoration: none; transition: 0.2s; font-size: 15px; }
+    .btn-url { background: #f3e8ff; color: #7e22ce; }
+    .btn-view { background: #fff; border: 1px solid #eee; color: #555; }
+    .btn-logs { background: #fff; border: 1px solid #eee; color: #555; }
+    .btn-edit { background: #fff; border: 1px solid #eee; color: #555; }
+    .btn-disabled { background: #f5f5f5; color: #ccc; cursor: default; }
+
+    .btn-primary { background: #007bff; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+
+    .btn-export-filtered {
+    border-color: #16a34a;
+    color: #166534;
+    background: #f0fdf4;
+    }
+
+    .btn-export-filtered:hover {
+    background: #dcfce7;
+    border-color: #15803d;
+    color: #14532d;
+    }
+
+    .export-badge {
+    margin-left: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 999px;
+    border: 1px solid #16a34a;
+    background: #dcfce7;
+    color: #166534;
+    }
+
+
+</style>
+
+{% endblock %}

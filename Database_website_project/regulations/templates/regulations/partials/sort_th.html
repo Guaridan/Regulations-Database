@@ -1,0 +1,13 @@
+<th>
+    <a href="?q={{ q }}&status={{ status }}&country={{ country }}
+&short={{ request.GET.short }}
+&type={{ request.GET.type }}
+&sort={% if current_sort == field %}-{{ field }}{% else %}{{ field }}{% endif %}">
+        {{ label }}
+        {% if current_sort == field %}
+            ▲
+        {% elif current_sort == "-"|add:field %}
+            ▼
+        {% endif %}
+    </a>
+</th>
